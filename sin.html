@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ministry of Ayush - React Practice Management System</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .ayush-gradient {
+            background: linear-gradient(135deg, #0f766e 0%, #065f46 50%, #064e3b 100%);
+        }
+        .lotus-pattern {
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M30 30c0-11.046-8.954-20-20-20s-20 8.954-20 20 8.954 20 20 20 20-8.954 20-20zm0 0c0 11.046 8.954 20 20 20s20-8.954 20-20-8.954-20-20-20-20 8.954-20 20z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+        .slide-in {
+            animation: slideIn 0.5s ease-out;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .dashboard-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .dashboard-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+        .modal-backdrop {
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // Demo data
+        const initialUsers = [
+            {
+                id: 1,
+                email: 'patient@ayush.gov.in',
+                password: 'patient123',
+                userType: 'patient',
+                firstName: 'Priya',
+                lastName: 'Sharma',
+                phone: '+91-9876543210',
+                age: 32,
+                gender: 'female'
+            },
+            {
+                id: 2,
+                email: 'admin@ayush.gov.in',
+                password: 'admin123',
+                userType: 'admin',
+                firstName: 'Dr. Rajesh',
+                lastName: 'Kumar',
+                phone: '+91-9876543211',
+                hospital: 'Ayush Medical Center',
+                license: 'AMC-2024-001'
+            },
+            {
+                id: 3,
+                email: 'doctor@ayush.gov.in',
+                password: 'doctor123',
+                userType: 'doctor',
+                firstName: 'Dr. Meera',
+                lastName: 'Patel',
+                phone: '+91-9876543212',
+                hospital: 'Ayush Wellness Clinic',
+                license: 'AWC-2024-002',
+                specialization: 'Ayurvedic Medicine'
+            }
+        ];
+
+        const initialPatients = [
+            {
+                id: 1,
+                doctorId: 3,
+                firstName: 'Anita',
+                lastName: 'Verma',
+                email: 'anita.verma@email.com',
+                phone: '+91-9876543213',
+                age: 35,
+                gender: 'female',
+                dosha: 'Vata-Pitta',
+                conditions: ['Digestive Issues', 'Stress'],
+                status: 'Active',
+                lastVisit: '2024-03-10',
+                nextAppointment: '2024-03-20'
+            },
+            {
+                id: 2,
+                doctorId: 3,
+                firstName: 'Rajesh',
+                lastName: 'Gupta',
+                email: 'rajesh.gupta@email.com',
+                phone: '+91-9876543214',
+                age: 42,
+                gender: 'male',
+                dosha: 'Kapha',
+                conditions: ['Weight Management', 'Joint Pain'],
+                status: 'Active',
+                lastVisit: '2024-03-08',
+                nextAppointment: '2024-03-18'
+            }
+        ];
+
+        const initialTreatmentPlans = [
+            {
+                id: 1,
+                patientId: 1,
+                doctorId: 3,
+                title: 'Digestive Health Restoration',
+                description: 'Comprehensive Ayurvedic treatment for digestive issues and stress management',
+                duration: '3 months',
+                medicines: [
+                    { name: 'Triphala Churna', dosage: '1 tsp twice daily', timing: 'Before meals' },
+                    { name: 'Brahmi Ghrita', dosage: '1/2 tsp', timing: 'Morning empty stomach' }
+                ],
+                diet: [
+                    'Warm, cooked foods',
+                    'Avoid cold drinks',
+                    'Regular meal times',
+                    'Include ginger and cumin'
+                ],
+                lifestyle: [
+                    'Daily meditation 15 minutes',
+                    'Yoga practice',
+                    'Early bedtime (10 PM)',
+                    'Oil massage twice weekly'
+                ],
+                progress: 65,
+                status: 'Active'
+            }
+        ];
+
+        // Main App Component
+        function App() {
+            const [currentUser, setCurrentUser] = useState(null);
+            const [users, setUsers] = useState(initialUsers);
+            const [patients, setPatients] = useState(initialPatients);
+            const [treatmentPlans, setTreatmentPlans] = useState(initialTreatmentPlans);
+            const [appointments, setAppointments] = useState([]);
+            const [prescriptions, setPrescriptions] = useState([]);
+            const [medicalRecords, setMedicalRecords] = useState([]);
+            const [showModal, setShowModal] = useState(false);
+            const [modalContent, setModalContent] = useState(null);
+
+            const login = (email, password, userType) => {
+                const user = users.find(u => u.email === email && u.password === password && u.userType === userType);
+                if (user) {
+                    setCurrentUser(user);
+                    return true;
+                }
+                return false;
+            };
+
+            const logout = () => {
+                setCurrentUser(null);
+            };
+
+            const openModal = (content) => {
+                setModalContent(content);
+                setShowModal(true);
+            };
+
+            const closeModal = () => {
+                setShowModal(false);
+                setModalContent(null);
+            };
+
+            if (!currentUser) {
+                return <AuthPage onLogin={login} users={users} setUsers={setUsers} />;
+            }
+
+            return (
+                <div className="min-h-screen bg-gray-50">
+                    {currentUser.userType === 'patient' && (
+                        <PatientDashboard 
+                            user={currentUser} 
+                            onLogout={logout} 
+                            openModal={openModal}
+                            treatmentPlans={treatmentPlans}
+                            appointments={appointments}
+                            setAppointments={setAppointments}
+                        />
+                    )}
+                    {currentUser.userType === 'doctor' && (
+                        <DoctorDashboard 
+                            user={currentUser} 
+                            onLogout={logout} 
+                            openModal={openModal}
+                            patients={patients}
+                            setPatients={setPatients}
+                            treatmentPlans={treatmentPlans}
+                            setTreatmentPlans={setTreatmentPlans}
+                        />
+                    )}
+                    {currentUser.userType === 'admin' && (
+                        <AdminDashboard 
+                            user={currentUser} 
+                            onLogout={logout} 
+                            openModal={openModal}
+                            patients={patients}
+                            setPatients={setPatients}
+                            users={users}
+                            setUsers={setUsers}
+                        />
+                    )}
+                    
+                    {showModal && (
+                        <Modal onClose={closeModal}>
+                            {modalContent}
+                        </Modal>
+                    )}
+                </div>
+            );
+        }
+
+        // Auth Page Component
+        function AuthPage({ onLogin, users, setUsers }) {
+            const [isLogin, setIsLogin] = useState(true);
+            const [formData, setFormData] = useState({});
+            const [message, setMessage] = useState('');
+            const [messageType, setMessageType] = useState('');
+
+            const handleInputChange = (e) => {
+                setFormData({
+                    ...formData,
+                    [e.target.name]: e.target.value
+                });
+            };
+
+            const handleLogin = (e) => {
+                e.preventDefault();
+                const success = onLogin(formData.email, formData.password, formData.userType);
+                if (success) {
+                    setMessage('Login successful!');
+                    setMessageType('success');
+                } else {
+                    setMessage('Invalid credentials. Please check your email, password, and user type.');
+                    setMessageType('error');
+                }
+            };
+
+            const handleSignup = (e) => {
+                e.preventDefault();
+                
+                if (formData.password !== formData.confirmPassword) {
+                    setMessage('Passwords do not match.');
+                    setMessageType('error');
+                    return;
+                }
+                
+                if (users.find(u => u.email === formData.email)) {
+                    setMessage('Email already exists. Please use a different email.');
+                    setMessageType('error');
+                    return;
+                }
+                
+                const newUser = {
+                    id: users.length + 1,
+                    ...formData,
+                    createdAt: new Date().toISOString()
+                };
+                
+                setUsers([...users, newUser]);
+                setMessage('Account created successfully! Please login.');
+                setMessageType('success');
+                setTimeout(() => setIsLogin(true), 2000);
+            };
+
+            return (
+                <div className="min-h-screen ayush-gradient lotus-pattern flex items-center justify-center p-4">
+                    <div className="w-full max-w-6xl flex bg-white rounded-3xl shadow-2xl overflow-hidden">
+                        {/* Left Side - Branding */}
+                        <div className="hidden lg:flex lg:w-1/2 ayush-gradient lotus-pattern flex-col justify-center items-center p-12 text-white">
+                            <div className="text-center">
+                                <div className="inline-flex items-center justify-center w-24 h-24 bg-white rounded-full shadow-lg mb-6">
+                                    <svg className="w-16 h-16 text-emerald-700" fill="currentColor" viewBox="0 0 24 24">
+                                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.94-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                                    </svg>
+                                </div>
+                                <h1 className="text-4xl font-bold mb-4">Ministry of Ayush</h1>
+                                <h2 className="text-xl font-semibold mb-6">React Practice Management</h2>
+                                <p className="text-emerald-100 text-lg mb-4">Comprehensive Medical Practice Software</p>
+                                <p className="text-emerald-200 mb-8">Tailored for Ayurvedic Doctors & Healthcare Providers</p>
+                                
+                                <div className="space-y-4 text-left">
+                                    {[
+                                        'Patient Management & Medical Records',
+                                        'AI-Powered Treatment Recommendations',
+                                        'Digital Prescriptions & Medicine Database',
+                                        'Advanced Analytics & Reporting'
+                                    ].map((feature, index) => (
+                                        <div key={index} className="flex items-center">
+                                            <svg className="w-6 h-6 mr-3 text-emerald-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
+                                            </svg>
+                                            <span>{feature}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Right Side - Auth Forms */}
+                        <div className="w-full lg:w-1/2 p-8 lg:p-12">
+                            {isLogin ? (
+                                <LoginForm 
+                                    onSubmit={handleLogin}
+                                    onChange={handleInputChange}
+                                    onToggle={() => setIsLogin(false)}
+                                />
+                            ) : (
+                                <SignupForm 
+                                    onSubmit={handleSignup}
+                                    onChange={handleInputChange}
+                                    onToggle={() => setIsLogin(true)}
+                                    formData={formData}
+                                />
+                            )}
+                            
+                            {message && (
+                                <div className={`mt-4 p-3 rounded-lg ${messageType === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                                    <p className="text-sm font-medium">{message}</p>
+                                </div>
+                            )}
+
+                            {isLogin && (
+                                <div className="mt-6 p-4 bg-emerald-50 rounded-lg">
+                                    <h3 className="text-sm font-medium text-emerald-800 mb-2">Demo Credentials:</h3>
+                                    <div className="text-xs text-emerald-700 space-y-1">
+                                        <p><strong>Patient:</strong> patient@ayush.gov.in / patient123</p>
+                                        <p><strong>Admin:</strong> admin@ayush.gov.in / admin123</p>
+                                        <p><strong>Doctor:</strong> doctor@ayush.gov.in / doctor123</p>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // Login Form Component
+        function LoginForm({ onSubmit, onChange, onToggle }) {
+            return (
+                <div className="slide-in">
+                    <div className="text-center mb-8">
+                        <h2 className="text-3xl font-bold text-gray-800 mb-2">Welcome Back</h2>
+                        <p className="text-gray-600">Sign in to your account</p>
+                    </div>
+
+                    <form onSubmit={onSubmit} className="space-y-6">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">User Type</label>
+                            <select name="userType" onChange={onChange} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" required>
+                                <option value="">Select user type</option>
+                                <option value="patient">Patient</option>
+                                <option value="admin">Hospital Admin</option>
+                                <option value="doctor">Doctor</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+                            <input 
+                                type="email" 
+                                name="email" 
+                                onChange={onChange}
+                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" 
+                                placeholder="Enter your email" 
+                                required 
+                            />
+                        </div>
+                        
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                            <input 
+                                type="password" 
+                                name="password" 
+                                onChange={onChange}
+                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" 
+                                placeholder="Enter your password" 
+                                required 
+                            />
+                        </div>
+                        
+                        <div className="flex items-center justify-between">
+                            <label className="flex items-center">
+                                <input type="checkbox" className="w-4 h-4 text-emerald-600 border-gray-300 rounded focus:ring-emerald-500" />
+                                <span className="ml-2 text-sm text-gray-600">Remember me</span>
+                            </label>
+                            <a href="#" className="text-sm text-emerald-600 hover:text-emerald-700">Forgot password?</a>
+                        </div>
+                        
+                        <button type="submit" className="w-full bg-emerald-600 text-white py-3 px-4 rounded-lg hover:bg-emerald-700 transition-colors font-medium">
+                            Sign In
+                        </button>
+                    </form>
+
+                    <div className="mt-6 text-center">
+                        <p className="text-gray-600">Don't have an account? 
+                            <button onClick={onToggle} className="text-emerald-600 hover:text-emerald-700 font-medium ml-1">Sign up here</button>
+                        </p>
+                    </div>
+                </div>
+            );
+        }
+
+        // Signup Form Component
+        function SignupForm({ onSubmit, onChange, onToggle, formData }) {
+            const showHospitalFields = formData.userType === 'doctor' || formData.userType === 'admin';
+            const showPatientFields = formData.userType === 'patient';
+
+            return (
+                <div className="slide-in">
+                    <div className="text-center mb-8">
+                        <h2 className="text-3xl font-bold text-gray-800 mb-2">Create Account</h2>
+                        <p className="text-gray-600">Join the Ayush healthcare network</p>
+                    </div>
+
+                    <form onSubmit={onSubmit} className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">First Name</label>
+                                <input 
+                                    type="text" 
+                                    name="firstName" 
+                                    onChange={onChange}
+                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" 
+                                    placeholder="First name" 
+                                    required 
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Last Name</label>
+                                <input 
+                                    type="text" 
+                                    name="lastName" 
+                                    onChange={onChange}
+                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" 
+                                    placeholder="Last name" 
+                                    required 
+                                />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">User Type</label>
+                            <select name="userType" onChange={onChange} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" required>
+                                <option value="">Select user type</option>
+                                <option value="patient">Patient</option>
+                                <option value="admin">Hospital Admin</option>
+                                <option value="doctor">Doctor</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+                            <input 
+                                type="email" 
+                                name="email" 
+                                onChange={onChange}
+                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" 
+                                placeholder="Enter your email" 
+                                required 
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
+                            <input 
+                                type="tel" 
+                                name="phone" 
+                                onChange={onChange}
+                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" 
+                                placeholder="Enter phone number" 
+                                required 
+                            />
+                        </div>
+
+                        {showHospitalFields && (
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Hospital/Clinic Name</label>
+                                    <input 
+                                        type="text" 
+                                        name="hospital" 
+                                        onChange={onChange}
+                                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" 
+                                        placeholder="Hospital or clinic name" 
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Medical License Number</label>
+                                    <input 
+                                        type="text" 
+                                        name="license" 
+                                        onChange={onChange}
+                                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" 
+                                        placeholder="Medical license number" 
+                                    />
+                                </div>
+                                {formData.userType === 'doctor' && (
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Specialization</label>
+                                        <select name="specialization" onChange={onChange} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                                            <option value="">Select specialization</option>
+                                            <option value="Ayurvedic Medicine">Ayurvedic Medicine</option>
+                                            <option value="Panchakarma">Panchakarma</option>
+                                            <option value="Ayurvedic Nutrition">Ayurvedic Nutrition</option>
+                                            <option value="Herbal Medicine">Herbal Medicine</option>
+                                            <option value="Yoga Therapy">Yoga Therapy</option>
+                                            <option value="General Ayurveda">General Ayurveda</option>
+                                        </select>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {showPatientFields && (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Age</label>
+                                    <input 
+                                        type="number" 
+                                        name="age" 
+                                        onChange={onChange}
+                                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" 
+                                        placeholder="Age" 
+                                        min="1" 
+                                        max="120" 
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Gender</label>
+                                    <select name="gender" onChange={onChange} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                                        <option value="">Select gender</option>
+                                        <option value="male">Male</option>
+                                        <option value="female">Female</option>
+                                        <option value="other">Other</option>
+                                    </select>
+                                </div>
+                            </div>
+                        )}
+                        
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                            <input 
+                                type="password" 
+                                name="password" 
+                                onChange={onChange}
+                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" 
+                                placeholder="Create password" 
+                                required 
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">Confirm Password</label>
+                            <input 
+                                type="password" 
+                                name="confirmPassword" 
+                                onChange={onChange}
+                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" 
+                                placeholder="Confirm password" 
+                                required 
+                            />
+                        </div>
+                        
+                        <div className="flex items-center">
+                            <input type="checkbox" className="w-4 h-4 text-emerald-600 border-gray-300 rounded focus:ring-emerald-500" required />
+                            <label className="ml-2 text-sm text-gray-600">
+                                I agree to the <a href="#" className="text-emerald-600 hover:text-emerald-700">Terms of Service</a> and <a href="#" className="text-emerald-600 hover:text-emerald-700">Privacy Policy</a>
+                            </label>
+                        </div>
+                        
+                        <button type="submit" className="w-full bg-emerald-600 text-white py-3 px-4 rounded-lg hover:bg-emerald-700 transition-colors font-medium">
+                            Create Account
+                        </button>
+                    </form>
+
+                    <div className="mt-6 text-center">
+                        <p className="text-gray-600">Already have an account? 
+                            <button onClick={onToggle} className="text-emerald-600 hover:text-emerald-700 font-medium ml-1">Sign in here</button>
+                        </p>
+                    </div>
+                </div>
+            );
+        }
+
+        // Patient Dashboard Component
+        function PatientDashboard({ user, onLogout, openModal, treatmentPlans, appointments, setAppointments }) {
+            const dashboardCards = [
+                {
+                    title: 'AI Health Assistant',
+                    subtitle: 'Get personalized advice',
+                    description: 'Chat with our AI for instant Ayurvedic health recommendations based on your prakriti.',
+                    icon: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z',
+                    color: 'emerald',
+                    action: () => openModal(<ChatModal userType="patient" />)
+                },
+                {
+                    title: 'My Treatment Plan',
+                    subtitle: 'Personalized care',
+                    description: 'View your customized Ayurvedic treatment plan and track your progress.',
+                    icon: 'M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2',
+                    color: 'blue',
+                    action: () => openModal(<TreatmentPlanModal treatmentPlans={treatmentPlans} userId={user.id} />)
+                },
+                {
+                    title: 'Appointments',
+                    subtitle: 'Schedule & manage',
+                    description: 'Book appointments with Ayurvedic doctors and specialists.',
+                    icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
+                    color: 'purple',
+                    action: () => openModal(<AppointmentModal appointments={appointments} setAppointments={setAppointments} user={user} />)
+                },
+                {
+                    title: 'Medical Records',
+                    subtitle: 'Health history',
+                    description: 'Access your complete medical history and test results.',
+                    icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
+                    color: 'indigo',
+                    action: () => openModal(<MedicalRecordsModal userId={user.id} />)
+                },
+                {
+                    title: 'Prescriptions',
+                    subtitle: 'Medicine details',
+                    description: 'View current prescriptions and medicine schedules.',
+                    icon: 'M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z',
+                    color: 'orange',
+                    action: () => openModal(<PrescriptionsModal userId={user.id} />)
+                },
+                {
+                    title: 'Health Tracker',
+                    subtitle: 'Monitor progress',
+                    description: 'Track your daily health metrics and treatment progress.',
+                    icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
+                    color: 'teal',
+                    action: () => openModal(<HealthTrackerModal userId={user.id} />)
+                }
+            ];
+
+            return (
+                <div>
+                    <Navigation title="Patient Dashboard" subtitle="Ayurvedic Health Management" user={user} onLogout={onLogout} />
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {dashboardCards.map((card, index) => (
+                                <DashboardCard key={index} {...card} />
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // Doctor Dashboard Component
+        function DoctorDashboard({ user, onLogout, openModal, patients, setPatients, treatmentPlans, setTreatmentPlans }) {
+            const stats = [
+                { label: 'My Patients', value: '24', color: 'blue', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' },
+                { label: 'Active Cases', value: '18', color: 'green', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' },
+                { label: "Today's Appointments", value: '6', color: 'yellow', icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' },
+                { label: 'Follow-ups Due', value: '3', color: 'purple', icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' }
+            ];
+
+            const dashboardCards = [
+                {
+                    title: 'Patient Records',
+                    subtitle: 'Medical history & data',
+                    description: 'Access and manage comprehensive patient medical records and history.',
+                    icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z',
+                    color: 'emerald',
+                    action: () => openModal(<PatientRecordsModal patients={patients} setPatients={setPatients} doctorId={user.id} />)
+                },
+                {
+                    title: 'Treatment Plans',
+                    subtitle: 'Create & manage plans',
+                    description: 'Create personalized Ayurvedic treatment and diet plans for patients.',
+                    icon: 'M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2',
+                    color: 'blue',
+                    action: () => openModal(<TreatmentPlansManagementModal treatmentPlans={treatmentPlans} setTreatmentPlans={setTreatmentPlans} patients={patients} doctorId={user.id} />)
+                },
+                {
+                    title: 'Prescriptions',
+                    subtitle: 'Digital prescriptions',
+                    description: 'Create and manage digital prescriptions for Ayurvedic medicines.',
+                    icon: 'M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z',
+                    color: 'purple',
+                    action: () => openModal(<PrescriptionManagementModal patients={patients} doctorId={user.id} />)
+                },
+                {
+                    title: 'AI Medical Assistant',
+                    subtitle: 'Clinical decision support',
+                    description: 'Get AI-powered clinical insights and diagnostic assistance.',
+                    icon: 'M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z',
+                    color: 'indigo',
+                    action: () => openModal(<ChatModal userType="doctor" />)
+                },
+                {
+                    title: 'Appointments',
+                    subtitle: 'Schedule management',
+                    description: 'Manage your appointment schedule and patient bookings.',
+                    icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
+                    color: 'orange',
+                    action: () => openModal(<AppointmentManagementModal doctorId={user.id} />)
+                },
+                {
+                    title: 'Data Analytics',
+                    subtitle: 'Patient insights & trends',
+                    description: 'Analyze patient data, treatment outcomes, and health trends.',
+                    icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
+                    color: 'teal',
+                    action: () => openModal(<DataAnalyticsModal doctorId={user.id} />)
+                }
+            ];
+
+            return (
+                <div>
+                    <Navigation title="Doctor Dashboard" subtitle="Patient Care & Medical Management" user={user} onLogout={onLogout} />
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                        {/* Quick Stats */}
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                            {stats.map((stat, index) => (
+                                <StatCard key={index} {...stat} />
+                            ))}
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {dashboardCards.map((card, index) => (
+                                <DashboardCard key={index} {...card} />
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // Admin Dashboard Component
+        function AdminDashboard({ user, onLogout, openModal, patients, setPatients, users, setUsers }) {
+            const stats = [
+                { label: 'Total Patients', value: '156', color: 'blue', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' },
+                { label: 'Doctors', value: '12', color: 'green', icon: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z' },
+                { label: 'Appointments', value: '89', color: 'yellow', icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' },
+                { label: 'Active Plans', value: '67', color: 'purple', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' }
+            ];
+
+            const dashboardCards = [
+                {
+                    title: 'Patient Management',
+                    subtitle: 'Manage patient records',
+                    description: 'Add, edit, and manage patient information and medical records.',
+                    icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z',
+                    color: 'blue',
+                    action: () => openModal(<PatientManagementModal patients={patients} setPatients={setPatients} />)
+                },
+                {
+                    title: 'Doctor Management',
+                    subtitle: 'Manage medical staff',
+                    description: 'Add doctors, manage schedules, and track performance metrics.',
+                    icon: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
+                    color: 'green',
+                    action: () => openModal(<DoctorManagementModal users={users} setUsers={setUsers} />)
+                },
+                {
+                    title: 'Appointments',
+                    subtitle: 'Schedule management',
+                    description: 'Manage appointment bookings, schedules, and availability.',
+                    icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
+                    color: 'purple',
+                    action: () => openModal(<AppointmentManagementModal />)
+                },
+                {
+                    title: 'Reports & Analytics',
+                    subtitle: 'Data insights',
+                    description: 'Generate reports and analyze practice performance metrics.',
+                    icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
+                    color: 'indigo',
+                    action: () => openModal(<ReportsAnalyticsModal />)
+                },
+                {
+                    title: 'System Settings',
+                    subtitle: 'Configuration',
+                    description: 'Configure system settings, user permissions, and preferences.',
+                    icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z',
+                    color: 'orange',
+                    action: () => openModal(<SystemSettingsModal />)
+                },
+                {
+                    title: 'AI Assistant',
+                    subtitle: 'Administrative support',
+                    description: 'Get AI-powered insights for practice management and operations.',
+                    icon: 'M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z',
+                    color: 'teal',
+                    action: () => openModal(<ChatModal userType="admin" />)
+                }
+            ];
+
+            return (
+                <div>
+                    <Navigation title="Hospital Admin Dashboard" subtitle="Practice Management System" user={user} onLogout={onLogout} />
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                        {/* Stats Cards */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                            {stats.map((stat, index) => (
+                                <StatCard key={index} {...stat} />
+                            ))}
+                        </div>
+
+                        {/* Management Cards */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {dashboardCards.map((card, index) => (
+                                <DashboardCard key={index} {...card} />
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // Reusable Components
+        function Navigation({ title, subtitle, user, onLogout }) {
+            return (
+                <nav className="ayush-gradient shadow-lg">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="flex justify-between items-center h-16">
+                            <div className="flex items-center">
+                                <svg className="w-8 h-8 text-white mr-3" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.94-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                                </svg>
+                                <div>
+                                    <h1 className="text-xl font-bold text-white">{title}</h1>
+                                    <p className="text-emerald-100 text-xs">{subtitle}</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center space-x-4">
+                                <span className="text-white text-sm">Welcome, {user.firstName}</span>
+                                <button onClick={onLogout} className="text-emerald-100 hover:text-white text-sm underline">Logout</button>
+                            </div>
+                        </div>
+                    </div>
+                </nav>
+            );
+        }
+
+        function StatCard({ label, value, color, icon }) {
+            const colorClasses = {
+                blue: 'bg-blue-100 text-blue-600',
+                green: 'bg-green-100 text-green-600',
+                yellow: 'bg-yellow-100 text-yellow-600',
+                purple: 'bg-purple-100 text-purple-600'
+            };
+
+            return (
+                <div className="bg-white rounded-xl shadow-lg p-6">
+                    <div className="flex items-center">
+                        <div className={`w-12 h-12 ${colorClasses[color]} rounded-lg flex items-center justify-center mr-4`}>
+                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={icon}></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <p className="text-sm text-gray-600">{label}</p>
+                            <p className="text-2xl font-bold text-gray-800">{value}</p>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function DashboardCard({ title, subtitle, description, icon, color, action }) {
+            const colorClasses = {
+                emerald: 'bg-emerald-100 text-emerald-600',
+                blue: 'bg-blue-100 text-blue-600',
+                purple: 'bg-purple-100 text-purple-600',
+                indigo: 'bg-indigo-100 text-indigo-600',
+                orange: 'bg-orange-100 text-orange-600',
+                teal: 'bg-teal-100 text-teal-600',
+                green: 'bg-green-100 text-green-600'
+            };
+
+            const buttonClasses = {
+                emerald: 'bg-emerald-600 hover:bg-emerald-700',
+                blue: 'bg-blue-600 hover:bg-blue-700',
+                purple: 'bg-purple-600 hover:bg-purple-700',
+                indigo: 'bg-indigo-600 hover:bg-indigo-700',
+                orange: 'bg-orange-600 hover:bg-orange-700',
+                teal: 'bg-teal-600 hover:bg-teal-700',
+                green: 'bg-green-600 hover:bg-green-700'
+            };
+
+            return (
+                <div className="dashboard-card bg-white rounded-xl shadow-lg p-6">
+                    <div className="flex items-center mb-4">
+                        <div className={`w-12 h-12 ${colorClasses[color]} rounded-lg flex items-center justify-center mr-4`}>
+                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={icon}></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 className="text-lg font-semibold text-gray-800">{title}</h3>
+                            <p className="text-sm text-gray-600">{subtitle}</p>
+                        </div>
+                    </div>
+                    <p className="text-gray-600 mb-4">{description}</p>
+                    <button onClick={action} className={`w-full ${buttonClasses[color]} text-white py-2 rounded-lg transition-colors`}>
+                        {title.includes('Management') || title.includes('Records') ? 'Manage' : title.includes('Chat') || title.includes('Assistant') ? 'Start Chat' : 'Open'}
+                    </button>
+                </div>
+            );
+        }
+
+        function Modal({ children, onClose }) {
+            return (
+                <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 modal-backdrop">
+                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden">
+                        <div className="ayush-gradient p-6">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <h3 className="text-xl font-bold text-white">Modal Content</h3>
+                                    <p className="text-emerald-100 text-sm">Detailed information</p>
+                                </div>
+                                <button onClick={onClose} className="text-white hover:text-emerald-200">
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div className="p-6 overflow-y-auto max-h-[calc(90vh-120px)]">
+                            {children}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // Modal Components
+        function ChatModal({ userType }) {
+            const [messages, setMessages] = useState([
+                { id: 1, text: "Hello! I'm your Ayurvedic AI assistant. How can I help you today?", sender: 'ai' }
+            ]);
+            const [inputValue, setInputValue] = useState('');
+
+            const sendMessage = (text) => {
+                if (!text.trim()) return;
+
+                const newMessage = { id: Date.now(), text, sender: 'user' };
+                setMessages(prev => [...prev, newMessage]);
+                setInputValue('');
+
+                // Simulate AI response
+                setTimeout(() => {
+                    const responses = [
+                        "Based on Ayurvedic principles, I recommend focusing on balancing your doshas through proper diet and lifestyle.",
+                        "For digestive issues, try incorporating warm, cooked foods and avoid cold drinks during meals.",
+                        "Stress management through pranayama and meditation can significantly improve your overall health.",
+                        "I suggest consulting with your doctor about incorporating specific herbs into your treatment plan.",
+                        "Regular oil massage (abhyanga) can help balance Vata dosha and improve circulation."
+                    ];
+                    const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+                    const aiMessage = { id: Date.now(), text: randomResponse, sender: 'ai' };
+                    setMessages(prev => [...prev, aiMessage]);
+                }, 1000);
+            };
+
+            const quickActions = [
+                'Create treatment plan',
+                'Patient assessment',
+                'Medicine interactions',
+                'Dosha analysis'
+            ];
+
+            return (
+                <div className="h-96 flex flex-col">
+                    <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
+                        {messages.map(message => (
+                            <div key={message.id} className={`flex items-start space-x-3 ${message.sender === 'user' ? 'justify-end' : ''}`}>
+                                {message.sender === 'ai' && (
+                                    <div className="w-8 h-8 bg-emerald-600 rounded-full flex items-center justify-center">
+                                        <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+                                        </svg>
+                                    </div>
+                                )}
+                                <div className={`rounded-lg p-3 shadow-sm max-w-xs ${message.sender === 'user' ? 'bg-emerald-600 text-white' : 'bg-white text-gray-800'}`}>
+                                    <p className="text-sm">{message.text}</p>
+                                </div>
+                                {message.sender === 'user' && (
+                                    <div className="w-8 h-8 bg-gray-400 rounded-full flex items-center justify-center">
+                                        <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                                        </svg>
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="p-4 border-t bg-white">
+                        <div className="flex flex-wrap gap-2 mb-3">
+                            {quickActions.map((action, index) => (
+                                <button 
+                                    key={index}
+                                    onClick={() => sendMessage(action)}
+                                    className="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full text-sm hover:bg-emerald-200 transition-colors"
+                                >
+                                    {action}
+                                </button>
+                            ))}
+                        </div>
+
+                        <div className="flex space-x-2">
+                            <input 
+                                type="text" 
+                                value={inputValue}
+                                onChange={(e) => setInputValue(e.target.value)}
+                                onKeyPress={(e) => e.key === 'Enter' && sendMessage(inputValue)}
+                                className="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" 
+                                placeholder="Ask about treatments, diagnoses, or patient care..." 
+                            />
+                            <button 
+                                onClick={() => sendMessage(inputValue)}
+                                className="bg-emerald-600 text-white px-6 py-2 rounded-lg hover:bg-emerald-700 transition-colors"
+                            >
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function TreatmentPlanModal({ treatmentPlans, userId }) {
+            const userPlans = treatmentPlans.filter(plan => plan.patientId === userId);
+
+            if (userPlans.length === 0) {
+                return (
+                    <div className="text-center py-8">
+                        <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                        </svg>
+                        <h3 className="text-lg font-medium text-gray-900 mb-2">No Treatment Plans</h3>
+                        <p className="text-gray-600">You don't have any active treatment plans. Please consult with your doctor to create a personalized treatment plan.</p>
+                    </div>
+                );
+            }
+
+            const plan = userPlans[0];
+
+            return (
+                <div className="space-y-6">
+                    <div className="bg-emerald-50 rounded-lg p-6">
+                        <h3 className="text-xl font-bold text-emerald-800 mb-2">{plan.title}</h3>
+                        <p className="text-emerald-700 mb-4">{plan.description}</p>
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm text-emerald-600">Duration: {plan.duration}</span>
+                            <div className="flex items-center">
+                                <span className="text-sm text-emerald-600 mr-2">Progress:</span>
+                                <div className="w-32 bg-emerald-200 rounded-full h-2">
+                                    <div className="bg-emerald-600 h-2 rounded-full progress-bar" style={{width: `${plan.progress}%`}}></div>
+                                </div>
+                                <span className="text-sm text-emerald-600 ml-2">{plan.progress}%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div className="bg-white border border-blue-200 rounded-lg p-4">
+                            <h4 className="font-semibold text-blue-800 mb-3 flex items-center">
+                                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 7.172V5L8 4z"></path>
+                                </svg>
+                                Medicines
+                            </h4>
+                            <div className="space-y-3">
+                                {plan.medicines.map((med, index) => (
+                                    <div key={index} className="bg-blue-50 rounded p-3">
+                                        <p className="font-medium text-blue-900">{med.name}</p>
+                                        <p className="text-sm text-blue-700">{med.dosage} - {med.timing}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="bg-white border border-green-200 rounded-lg p-4">
+                            <h4 className="font-semibold text-green-800 mb-3 flex items-center">
+                                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"></path>
+                                </svg>
+                                Diet Plan
+                            </h4>
+                            <div className="space-y-2">
+                                {plan.diet.map((item, index) => (
+                                    <div key={index} className="flex items-center text-green-700">
+                                        <svg className="w-4 h-4 mr-2 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span className="text-sm">{item}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="bg-white border border-purple-200 rounded-lg p-4">
+                            <h4 className="font-semibold text-purple-800 mb-3 flex items-center">
+                                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                                </svg>
+                                Lifestyle
+                            </h4>
+                            <div className="space-y-2">
+                                {plan.lifestyle.map((item, index) => (
+                                    <div key={index} className="flex items-center text-purple-700">
+                                        <svg className="w-4 h-4 mr-2 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span className="text-sm">{item}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function AppointmentModal({ appointments, setAppointments, user }) {
+            const [formData, setFormData] = useState({
+                doctor: '',
+                type: '',
+                date: '',
+                time: '',
+                notes: ''
+            });
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                const newAppointment = {
+                    id: appointments.length + 1,
+                    patientId: user.id,
+                    patientName: `${user.firstName} ${user.lastName}`,
+                    ...formData,
+                    status: 'Scheduled',
+                    createdAt: new Date().toISOString()
+                };
+                setAppointments([...appointments, newAppointment]);
+                alert('Appointment booked successfully!');
+            };
+
+            const handleChange = (e) => {
+                setFormData({
+                    ...formData,
+                    [e.target.name]: e.target.value
+                });
+            };
+
+            // Set minimum date to today
+            const today = new Date().toISOString().split('T')[0];
+
+            return (
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Select Doctor</label>
+                        <select name="doctor" value={formData.doctor} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" required>
+                            <option value="">Choose a specialist</option>
+                            <option value="Dr. Rajesh Kumar">Dr. Rajesh Kumar - Ayurvedic Medicine</option>
+                            <option value="Dr. Meera Patel">Dr. Meera Patel - Panchakarma Specialist</option>
+                            <option value="Dr. Arjun Singh">Dr. Arjun Singh - General Ayurveda</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Appointment Type</label>
+                        <select name="type" value={formData.type} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" required>
+                            <option value="">Select consultation type</option>
+                            <option value="Initial Consultation">Initial Consultation</option>
+                            <option value="Follow-up">Follow-up</option>
+                            <option value="Treatment Review">Treatment Review</option>
+                            <option value="Panchakarma">Panchakarma Consultation</option>
+                        </select>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">Date</label>
+                            <input 
+                                type="date" 
+                                name="date" 
+                                value={formData.date} 
+                                onChange={handleChange}
+                                min={today}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" 
+                                required 
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">Time</label>
+                            <select name="time" value={formData.time} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" required>
+                                <option value="">Select time</option>
+                                <option value="9:00 AM">9:00 AM</option>
+                                <option value="10:00 AM">10:00 AM</option>
+                                <option value="11:00 AM">11:00 AM</option>
+                                <option value="2:00 PM">2:00 PM</option>
+                                <option value="3:00 PM">3:00 PM</option>
+                                <option value="4:00 PM">4:00 PM</option>
+                                <option value="5:00 PM">5:00 PM</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Notes (Optional)</label>
+                        <textarea 
+                            name="notes" 
+                            value={formData.notes} 
+                            onChange={handleChange}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 h-20" 
+                            placeholder="Any specific concerns or requirements..."
+                        ></textarea>
+                    </div>
+
+                    <button type="submit" className="w-full bg-emerald-600 text-white py-2 rounded-lg hover:bg-emerald-700 transition-colors">
+                        Book Appointment
+                    </button>
+                </form>
+            );
+        }
+
+        function MedicalRecordsModal({ userId }) {
+            const sampleRecords = [
+                {
+                    id: 1,
+                    date: '2024-03-10',
+                    type: 'Consultation',
+                    doctor: 'Dr. Meera Patel',
+                    symptoms: ['Indigestion', 'Stress', 'Sleep issues'],
+                    diagnosis: 'Vata-Pitta imbalance with digestive dysfunction',
+                    treatment: 'Herbal medicines and lifestyle modifications',
+                    notes: 'Patient shows good compliance with treatment protocol',
+                    vitals: {
+                        bloodPressure: '120/80',
+                        pulse: '72 bpm',
+                        weight: '65 kg',
+                        temperature: '98.6°F'
+                    }
+                }
+            ];
+
+            return (
+                <div className="space-y-6">
+                    {sampleRecords.map(record => (
+                        <div key={record.id} className="bg-white border border-gray-200 rounded-lg p-6">
+                            <div className="flex justify-between items-start mb-4">
+                                <div>
+                                    <h3 className="text-lg font-semibold text-gray-900">{record.type}</h3>
+                                    <p className="text-sm text-gray-600">Dr. {record.doctor} • {new Date(record.date).toLocaleDateString()}</p>
+                                </div>
+                                <span className="bg-emerald-100 text-emerald-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
+                                    {record.type}
+                                </span>
+                            </div>
+                            
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <h4 className="font-medium text-gray-900 mb-2">Symptoms</h4>
+                                    <ul className="text-sm text-gray-600 space-y-1">
+                                        {record.symptoms.map((symptom, index) => (
+                                            <li key={index}>• {symptom}</li>
+                                        ))}
+                                    </ul>
+                                </div>
+                                
+                                <div>
+                                    <h4 className="font-medium text-gray-900 mb-2">Vital Signs</h4>
+                                    <div className="text-sm text-gray-600 space-y-1">
+                                        <p>Blood Pressure: {record.vitals.bloodPressure}</p>
+                                        <p>Pulse: {record.vitals.pulse}</p>
+                                        <p>Weight: {record.vitals.weight}</p>
+                                        <p>Temperature: {record.vitals.temperature}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div className="mt-4">
+                                <h4 className="font-medium text-gray-900 mb-2">Diagnosis</h4>
+                                <p className="text-sm text-gray-600">{record.diagnosis}</p>
+                            </div>
+                            
+                            <div className="mt-4">
+                                <h4 className="font-medium text-gray-900 mb-2">Treatment</h4>
+                                <p className="text-sm text-gray-600">{record.treatment}</p>
+                            </div>
+                            
+                            <div className="mt-4">
+                                <h4 className="font-medium text-gray-900 mb-2">Notes</h4>
+                                <p className="text-sm text-gray-600">{record.notes}</p>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            );
+        }
+
+        function PrescriptionsModal({ userId }) {
+            const samplePrescriptions = [
+                {
+                    id: 1,
+                    medicines: [
+                        {
+                            name: 'Triphala Churna',
+                            dosage: '1 teaspoon',
+                            frequency: 'Twice daily',
+                            timing: 'Before meals',
+                            duration: '30 days',
+                            instructions: 'Mix with warm water'
+                        },
+                        {
+                            name: 'Brahmi Ghrita',
+                            dosage: '1/2 teaspoon',
+                            frequency: 'Once daily',
+                            timing: 'Morning empty stomach',
+                            duration: '30 days',
+                            instructions: 'Take with warm milk'
+                        }
+                    ],
+                    date: '2024-03-10',
+                    status: 'Active',
+                    notes: 'Continue for full duration. Monitor for any adverse reactions.'
+                }
+            ];
+
+            return (
+                <div className="space-y-6">
+                    {samplePrescriptions.map(prescription => (
+                        <div key={prescription.id} className="bg-white border border-gray-200 rounded-lg p-6">
+                            <div className="flex justify-between items-start mb-4">
+                                <div>
+                                    <h3 className="text-lg font-semibold text-gray-900">Prescription</h3>
+                                    <p className="text-sm text-gray-600">Date: {new Date(prescription.date).toLocaleDateString()}</p>
+                                </div>
+                                <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${
+                                    prescription.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                                }`}>
+                                    {prescription.status}
+                                </span>
+                            </div>
+                            
+                            <div className="space-y-4">
+                                {prescription.medicines.map((medicine, index) => (
+                                    <div key={index} className="bg-orange-50 rounded-lg p-4">
+                                        <h4 className="font-semibold text-orange-900 mb-2">{medicine.name}</h4>
+                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-orange-800">
+                                            <div>
+                                                <span className="font-medium">Dosage:</span>
+                                                <p>{medicine.dosage}</p>
+                                            </div>
+                                            <div>
+                                                <span className="font-medium">Frequency:</span>
+                                                <p>{medicine.frequency}</p>
+                                            </div>
+                                            <div>
+                                                <span className="font-medium">Timing:</span>
+                                                <p>{medicine.timing}</p>
+                                            </div>
+                                            <div>
+                                                <span className="font-medium">Duration:</span>
+                                                <p>{medicine.duration}</p>
+                                            </div>
+                                        </div>
+                                        <div className="mt-2">
+                                            <span className="font-medium text-orange-800">Instructions:</span>
+                                            <p className="text-sm text-orange-700">{medicine.instructions}</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                            
+                            {prescription.notes && (
+                                <div className="mt-4 p-3 bg-yellow-50 rounded-lg">
+                                    <h4 className="font-medium text-yellow-800 mb-1">Doctor's Notes:</h4>
+                                    <p className="text-sm text-yellow-700">{prescription.notes}</p>
+                                </div>
+                            )}
+                        </div>
+                    ))}
+                </div>
+            );
+        }
+
+        function HealthTrackerModal({ userId }) {
+            const [healthData, setHealthData] = useState({
+                weight: '',
+                sleepHours: '',
+                stressLevel: 5,
+                energyLevel: 5,
+                digestiveHealth: 5,
+                moodRating: 5,
+                symptoms: '',
+                notes: ''
+            });
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                alert('Health data recorded successfully!');
+                // Reset form
+                setHealthData({
+                    weight: '',
+                    sleepHours: '',
+                    stressLevel: 5,
+                    energyLevel: 5,
+                    digestiveHealth: 5,
+                    moodRating: 5,
+                    symptoms: '',
+                    notes: ''
+                });
+            };
+
+            const handleChange = (e) => {
+                setHealthData({
+                    ...healthData,
+                    [e.target.name]: e.target.value
+                });
+            };
+
+            return (
+                <div className="space-y-6">
+                    <div className="bg-teal-50 rounded-lg p-6">
+                        <h3 className="text-xl font-bold text-teal-800 mb-2">Daily Health Tracking</h3>
+                        <p className="text-teal-700">Record your daily health metrics to track your progress and help your doctor provide better care.</p>
+                    </div>
+
+                    <form onSubmit={handleSubmit} className="space-y-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Weight (kg)</label>
+                                <input 
+                                    type="number" 
+                                    name="weight" 
+                                    value={healthData.weight} 
+                                    onChange={handleChange}
+                                    step="0.1"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500" 
+                                    placeholder="Enter your weight"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Sleep Hours</label>
+                                <input 
+                                    type="number" 
+                                    name="sleepHours" 
+                                    value={healthData.sleepHours} 
+                                    onChange={handleChange}
+                                    step="0.5"
+                                    min="0"
+                                    max="24"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500" 
+                                    placeholder="Hours of sleep"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="space-y-4">
+                            {[
+                                { name: 'stressLevel', label: 'Stress Level', description: '1 = Very Low, 10 = Very High' },
+                                { name: 'energyLevel', label: 'Energy Level', description: '1 = Very Low, 10 = Very High' },
+                                { name: 'digestiveHealth', label: 'Digestive Health', description: '1 = Poor, 10 = Excellent' },
+                                { name: 'moodRating', label: 'Mood Rating', description: '1 = Very Poor, 10 = Excellent' }
+                            ].map((field) => (
+                                <div key={field.name}>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        {field.label} ({healthData[field.name]}/10)
+                                    </label>
+                                    <input 
+                                        type="range" 
+                                        name={field.name} 
+                                        value={healthData[field.name]} 
+                                        onChange={handleChange}
+                                        min="1"
+                                        max="10"
+                                        className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
+                                    />
+                                    <p className="text-xs text-gray-500 mt-1">{field.description}</p>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">Symptoms (if any)</label>
+                            <input 
+                                type="text" 
+                                name="symptoms" 
+                                value={healthData.symptoms} 
+                                onChange={handleChange}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500" 
+                                placeholder="List any symptoms you're experiencing"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">Additional Notes</label>
+                            <textarea 
+                                name="notes" 
+                                value={healthData.notes} 
+                                onChange={handleChange}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 h-20" 
+                                placeholder="Any additional observations or notes..."
+                            ></textarea>
+                        </div>
+
+                        <button type="submit" className="w-full bg-teal-600 text-white py-3 rounded-lg hover:bg-teal-700 transition-colors font-medium">
+                            Record Health Data
+                        </button>
+                    </form>
+                </div>
+            );
+        }
+
+        // Additional Modal Components for Doctor and Admin dashboards
+        function PatientRecordsModal({ patients, setPatients, doctorId }) {
+            const doctorPatients = patients.filter(patient => patient.doctorId === doctorId);
+
+            return (
+                <div className="space-y-6">
+                    <div className="bg-emerald-50 rounded-lg p-6">
+                        <h3 className="text-xl font-bold text-emerald-800 mb-2">Patient Records Management</h3>
+                        <p className="text-emerald-700">View and manage your patients' medical records and treatment history.</p>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-6">
+                        {doctorPatients.map(patient => (
+                            <div key={patient.id} className="bg-white border border-gray-200 rounded-lg p-6">
+                                <div className="flex justify-between items-start mb-4">
+                                    <div>
+                                        <h4 className="text-lg font-semibold text-gray-900">{patient.firstName} {patient.lastName}</h4>
+                                        <p className="text-sm text-gray-600">{patient.email} • {patient.phone}</p>
+                                        <p className="text-sm text-gray-600">Age: {patient.age} • Gender: {patient.gender}</p>
+                                    </div>
+                                    <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${
+                                        patient.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                                    }`}>
+                                        {patient.status}
+                                    </span>
+                                </div>
+                                
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <h5 className="font-medium text-gray-900 mb-2">Dosha Type</h5>
+                                        <p className="text-sm text-gray-600">{patient.dosha}</p>
+                                    </div>
+                                    <div>
+                                        <h5 className="font-medium text-gray-900 mb-2">Conditions</h5>
+                                        <div className="flex flex-wrap gap-1">
+                                            {patient.conditions.map((condition, index) => (
+                                                <span key={index} className="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded">
+                                                    {condition}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <h5 className="font-medium text-gray-900 mb-1">Last Visit</h5>
+                                        <p className="text-sm text-gray-600">{new Date(patient.lastVisit).toLocaleDateString()}</p>
+                                    </div>
+                                    <div>
+                                        <h5 className="font-medium text-gray-900 mb-1">Next Appointment</h5>
+                                        <p className="text-sm text-gray-600">{new Date(patient.nextAppointment).toLocaleDateString()}</p>
+                                    </div>
+                                </div>
+                                
+                                {patient.treatmentNotes && (
+                                    <div className="mt-4">
+                                        <h5 className="font-medium text-gray-900 mb-2">Treatment Notes</h5>
+                                        <p className="text-sm text-gray-600">{patient.treatmentNotes}</p>
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        }
+
+        function TreatmentPlansManagementModal({ treatmentPlans, setTreatmentPlans, patients, doctorId }) {
+            const [showCreateForm, setShowCreateForm] = useState(false);
+            const [newPlan, setNewPlan] = useState({
+                patientId: '',
+                title: '',
+                description: '',
+                duration: '',
+                medicines: [{ name: '', dosage: '', timing: '' }],
+                diet: [''],
+                lifestyle: ['']
+            });
+
+            const doctorPatients = patients.filter(patient => patient.doctorId === doctorId);
+            const doctorPlans = treatmentPlans.filter(plan => plan.doctorId === doctorId);
+
+            const handleCreatePlan = (e) => {
+                e.preventDefault();
+                const plan = {
+                    id: treatmentPlans.length + 1,
+                    doctorId,
+                    ...newPlan,
+                    progress: 0,
+                    status: 'Active',
+                    createdAt: new Date().toISOString()
+                };
+                setTreatmentPlans([...treatmentPlans, plan]);
+                setShowCreateForm(false);
+                alert('Treatment plan created successfully!');
+            };
+
+            return (
+                <div className="space-y-6">
+                    <div className="flex justify-between items-center">
+                        <div>
+                            <h3 className="text-xl font-bold text-gray-900">Treatment Plans Management</h3>
+                            <p className="text-gray-600">Create and manage personalized treatment plans for your patients.</p>
+                        </div>
+                        <button 
+                            onClick={() => setShowCreateForm(!showCreateForm)}
+                            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+                        >
+                            {showCreateForm ? 'Cancel' : 'Create New Plan'}
+                        </button>
+                    </div>
+
+                    {showCreateForm && (
+                        <div className="bg-blue-50 rounded-lg p-6">
+                            <h4 className="text-lg font-semibold text-blue-900 mb-4">Create New Treatment Plan</h4>
+                            <form onSubmit={handleCreatePlan} className="space-y-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Select Patient</label>
+                                        <select 
+                                            value={newPlan.patientId} 
+                                            onChange={(e) => setNewPlan({...newPlan, patientId: e.target.value})}
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+                                            required
+                                        >
+                                            <option value="">Choose a patient</option>
+                                            {doctorPatients.map(patient => (
+                                                <option key={patient.id} value={patient.id}>
+                                                    {patient.firstName} {patient.lastName}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Duration</label>
+                                        <input 
+                                            type="text" 
+                                            value={newPlan.duration} 
+                                            onChange={(e) => setNewPlan({...newPlan, duration: e.target.value})}
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+                                            placeholder="e.g., 3 months"
+                                            required
+                                        />
+                                    </div>
+                                </div>
+                                
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Plan Title</label>
+                                    <input 
+                                        type="text" 
+                                        value={newPlan.title} 
+                                        onChange={(e) => setNewPlan({...newPlan, title: e.target.value})}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+                                        placeholder="Treatment plan title"
+                                        required
+                                    />
+                                </div>
+                                
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                                    <textarea 
+                                        value={newPlan.description} 
+                                        onChange={(e) => setNewPlan({...newPlan, description: e.target.value})}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 h-20" 
+                                        placeholder="Describe the treatment plan"
+                                        required
+                                    ></textarea>
+                                </div>
+                                
+                                <button type="submit" className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                                    Create Treatment Plan
+                                </button>
+                            </form>
+                        </div>
+                    )}
+
+                    <div className="grid grid-cols-1 gap-6">
+                        {doctorPlans.map(plan => (
+                            <div key={plan.id} className="bg-white border border-gray-200 rounded-lg p-6">
+                                <div className="flex justify-between items-start mb-4">
+                                    <div>
+                                        <h4 className="text-lg font-semibold text-gray-900">{plan.title}</h4>
+                                        <p className="text-sm text-gray-600">{plan.description}</p>
+                                        <p className="text-sm text-gray-600 mt-1">Duration: {plan.duration}</p>
+                                    </div>
+                                    <div className="flex items-center">
+                                        <span className="text-sm text-gray-600 mr-2">Progress:</span>
+                                        <div className="w-24 bg-gray-200 rounded-full h-2">
+                                            <div className="bg-blue-600 h-2 rounded-full" style={{width: `${plan.progress}%`}}></div>
+                                        </div>
+                                        <span className="text-sm text-gray-600 ml-2">{plan.progress}%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        }
+
+        // Placeholder components for other modals
+        function PrescriptionManagementModal({ patients, doctorId }) {
+            return (
+                <div className="text-center py-8">
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">Prescription Management</h3>
+                    <p className="text-gray-600">Create and manage digital prescriptions for your patients.</p>
+                </div>
+            );
+        }
+
+        function AppointmentManagementModal({ doctorId }) {
+            return (
+                <div className="text-center py-8">
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">Appointment Management</h3>
+                    <p className="text-gray-600">Manage your appointment schedule and patient bookings.</p>
+                </div>
+            );
+        }
+
+        function DataAnalyticsModal({ doctorId }) {
+            return (
+                <div className="text-center py-8">
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">Data Analytics</h3>
+                    <p className="text-gray-600">Analyze patient data, treatment outcomes, and health trends.</p>
+                </div>
+            );
+        }
+
+        function PatientManagementModal({ patients, setPatients }) {
+            return (
+                <div className="text-center py-8">
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">Patient Management</h3>
+                    <p className="text-gray-600">Add, edit, and manage patient information and medical records.</p>
+                </div>
+            );
+        }
+
+        function DoctorManagementModal({ users, setUsers }) {
+            return (
+                <div className="text-center py-8">
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">Doctor Management</h3>
+                    <p className="text-gray-600">Add doctors, manage schedules, and track performance metrics.</p>
+                </div>
+            );
+        }
+
+        function ReportsAnalyticsModal() {
+            return (
+                <div className="text-center py-8">
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">Reports & Analytics</h3>
+                    <p className="text-gray-600">Generate reports and analyze practice performance metrics.</p>
+                </div>
+            );
+        }
+
+        function SystemSettingsModal() {
+            return (
+                <div className="text-center py-8">
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">System Settings</h3>
+                    <p className="text-gray-600">Configure system settings, user permissions, and preferences.</p>
+                </div>
+            );
+        }
+
+        // Render the App
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'980ef60090c31374',t:'MTc1ODE3ODc3MC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
